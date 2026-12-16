@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#031b30">
+  <title>水下生命｜海洋生物成長圖鑑</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="life.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="vendor/cv.js"></script>
+  <script defer src="vendor/aruco.js"></script>
+  <script defer src="camera.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="whale" viewBox="0 0 48 44">
+      <path fill="currentColor" stroke="none" d="M24 16C20 7 10 9 2 3c0 11 6 16 13 17 4 1 6 4 6 8l4-1c1-5 4-8 9-9C42 16 45 9 46 1c-6 6-17 4-22 15Z"/>
+      <path d="M3 29q5 5 12 2l14-6q9-4 16 1M7 37q5 4 12 1l14-6q6-2 10 1" stroke-width="3"/>
+    </symbol>
+    <symbol id="scan" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18"/><path d="m8 9 4-2 4 2m-8 6 4 2 4-2"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3h.01"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="size" viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14Zm5-5 3 3m-6 0 2 2m4-8 2 2m1-5 3 3"/></symbol>
+    <symbol id="food" viewBox="0 0 24 24"><path d="M4 3v5q0 3 3 3t3-3V3m-3 0v18m12 0V3q-5 2-5 11h5"/></symbol>
+    <symbol id="cycle" viewBox="0 0 24 24"><path d="M3.5 9a9 9 0 0 1 15-3L21 9m0-5v5h-5m4.5 6a9 9 0 0 1-15 3L3 15m0 5v-5h5"/></symbol>
+    <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/></symbol>
+  </svg>
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <header>
+    <a class="brand" href="#home"><svg><use href="#whale"/></svg>水下生命</a>
+    <nav>
+      <button class="plain" id="guide" aria-label="使用說明"><svg><use href="#help"/></svg><span>使用說明</span></button>
+      <button class="mint" id="scanBtn"><svg><use href="#scan"/></svg>AR 掃描</button>
+    </nav>
+  </header>
+  <main>
+    <section id="home">
+      <div class="heading">
+        <div class="eyebrow">Marine Life Cycles</div>
+        <h1>海洋生物成長圖鑑</h1>
+        <p>選擇一種海洋生物，探索牠的成長歷程</p>
+      </div>
+      <div id="cards"></div>
+      <a class="print" href="cards.html" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印 AR 掃描卡</a>
+    </section>
+    <section id="detail" hidden></section>
+  </main>
+  <dialog id="info" aria-labelledby="infoTitle">
+    <button class="round dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button>
+    <h2 id="infoTitle">使用說明</h2>
+    <h3>探索圖鑑</h3>
+    <p>選擇生物，再點選時間線上的發育階段。點相片可放大，有多張照片時可左右滑動切換。</p>
+    <h3>用鏡頭觀察</h3>
+    <p>先<a href="cards.html" target="_blank" rel="noopener">列印掃描卡</a>或在另一部裝置上顯示。按「AR 掃描」並允許使用相機，將一張卡的完整黑框對準鏡頭。移動卡片，看看影像如何跟著移動。</p>
+    <p>請用 HTTPS 網址開啟。影像只在這部裝置上處理，關閉掃描就會停止相機。</p>
+    <h3>觀察小提示</h3>
+    <p>浮游生物也能活動，但難以逆著海流長距離游動。試試找出哪幾種生物在幼年時過著浮游生活。</p>
+    <small>資料整理自《AR_水下生命》。時間和大小為參考值，受水溫、食物等因素影響。照片及 AR 影像並非等比例顯示。</small>
+  </dialog>
+  <dialog id="viewer" aria-label="放大相片">
+    <button class="round dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button>
+    <div id="large"></div>
+  </dialog>
+  <dialog id="scanner" aria-label="AR 掃描">
+    <div id="lens">
+      <video autoplay playsinline muted></video>
+      <div id="reticle"></div>
+      <div id="anchor" hidden><img alt=""><strong></strong></div>
+    </div>
+    <button class="round dismiss" aria-label="關閉掃描"><svg><use href="#close"/></svg></button>
+    <div id="control"></div>
+  </dialog>
+</body>
+</html>
