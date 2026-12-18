@@ -59,6 +59,26 @@ function getView() {
     return false;
   }
 }
+// Keep the action row on screen. Measure the actual text after wrapping rather
+// than assuming every stage, font and browser toolbar takes the same space.
+function fitStage() {
+  const detail=$('#detail'), panel=$('#below'), lens=$('#lens');
+  if(detail.hidden) return;
+  panel.classList.remove('brief','summary');
+  const sideBySide=getComputedStyle(panel).display==='flex';
+  function fits() {
+    if(sideBySide) return panel.scrollHeight<=panel.clientHeight;
+    const minLens=Math.min(305,Math.max(218,detail.clientHeight*.42));
+    return lens.clientHeight>=minLens;
+  }
+  if(!fits()) {
+    panel.classList.add('brief');
+    if(!fits()) panel.classList.add('summary');
+  }
+}
+new ResizeObserver(fitStage).observe($('#detail'));
+document.fonts.ready.then(fitStage);
+
 function setStage(animal,index) {
   stopReading();
   id=animal;
@@ -89,6 +109,7 @@ function setStage(animal,index) {
     : stage[2];
   $('#observe span').textContent=type==='浮游'?'觀察浮游生物特徵':'觀察生物特徵';
   $('#snap').disabled=ar&&!tracked;
+  fitStage();
   if ((!ar || tracked) && getView()) {
     message();
     view.show(id,step);
@@ -100,7 +121,6 @@ $('#stages').onclick=e=>{
   setStage(id,Number(button.dataset.step));
   history.replaceState(null,'',`#life/${id}/${step}`);
   $('#stages [aria-current]').focus({preventScroll:true});
-  if(innerWidth<760 && scrollY>40) window.scrollTo(0,0);
 };
 
 const scanner=createScanner((marker,w,h)=>{
@@ -164,7 +184,6 @@ function route() {
     $('#detail').hidden=$('#back').hidden=true;
     $('#home').hidden=false;
   }
-  window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
 function suspend() {
@@ -180,6 +199,7 @@ function stopReading() {
     speechSynthesis.cancel();
   }
   $('#read span').textContent='語音朗讀';
+  $('#read').setAttribute('aria-pressed','false');
 }
 $('#read').onclick=()=>{
   if(voice) return stopReading();
@@ -194,6 +214,7 @@ $('#read').onclick=()=>{
   speech.rate=.91;
   voice=speech;
   $('#read span').textContent='停止朗讀';
+  $('#read').setAttribute('aria-pressed','true');
   speech.onend=speech.onerror=e=>{
     if(voice!==speech) return;
     voice=null;
@@ -217,6 +238,12 @@ function popup(content) {
   if(!viewer.open) viewer.showModal();
   viewer.scrollTop=0;
 }
+$('#more').onclick=()=>{
+  const stage=species[id].stages[step];
+  popup(`<h2>${$('#factName').textContent}</h2>
+    <p><b>成長時間：</b>${stage[3]}</p><p><b>大小：</b>${stage[4]}</p>
+    <p><b>吃什麼：</b>${stage[5]}</p><p>${stage[2]}</p>`);
+};
 $('#observe').onclick=()=>{
   const [label,,kind,,observation]=guide[id][step];
   popup(`<h2>${label} · ${kind}階段</h2><p>${observation}</p>
