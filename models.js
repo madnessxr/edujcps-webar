@@ -230,13 +230,13 @@ function marineModel(id, step) {
       }
       tilt=1.46;
     } else {
-      const dome=(u,v)=>polar(tau*u,sin(v*1.64),.21+.61*cos(v*1.64)+.021*v**5*cos(u*tau*32));
-      surface(128,32,dome,(x,y)=>mix(0xafbcff,0xd3f6ff,y),.34);
-      tube(Array.from({length:129},(_,i)=>dome(i/128,1)),.019,glow,.83,160,6);
+      const dome=(u,v)=>polar(tau*u,sin(v*1.68),.25+.61*cos(v*1.68)+v**5*(.044*cos(u*tau*8)+.011*cos(u*tau*48)));
+      surface(192,36,dome,(x,y)=>mix(0x79aedd,0xe4fcff,y),.35);
+      tube(Array.from({length:193},(_,i)=>dome(i/192,1)),.012,0xc6efff,.7,216,6);
       for(let i=0;i<64;i++) {
         const a=tau*i/64;
-        if (i%2===0) tube(Array.from({length:10},(_,j)=>dome(i/64,.12+.88*j/9)),.005,pearl,.52);
-        tube([dome(i/64,1),polar(a+.01,.99,.05),polar(a+.04,.94,-.07+.073*sin(i*5))],.006,ice,.69,6,4);
+        if(i%2===0) tube(Array.from({length:10},(_,j)=>dome(i/64,.31+.69*j/9)),.003,ice,.19);
+        tube([dome(i/64,1),polar(a+.01,.99,.05),polar(a+.04,.94,-.06+.07*sin(i*5))],.005,ice,.5,6,4);
       }
       for(let i=0;i<4;i++) {
         const a=tau*i/4;
@@ -244,11 +244,15 @@ function marineModel(id, step) {
           const b=(j/25-.5)*4.95;
           return [.32*cos(a)+.163*cos(b+a),.52-.063*cos(b),.32*sin(a)+.163*sin(a+b)];
         });
-        tube(horseshoe,.047,0xff9ecb,.97,32,10);
-        surface(10,56,(u,v)=>polar(a+.45*sin(v*5)+(u-.5)*.8,.17+.11*u+.06*sin(20*v+u*8),
-          .46-v*(1.38+.12*cos(a))+.032*cos(u*13+v*48)),glow,.68);
+        tube(horseshoe,.04,0xffddea,.92,32,10);
+        surface(22,96,(u,v)=>polar(a+.54*sin(v*5)+(u-.5)*1.32,.18+.18*u+.047*sin(24*v+u*8),
+          .46-v*(1.65+.15*cos(a))+.039*cos(u*13+v*52)),0xb4dcff,.45);
+        for(let k=0;k<3;k++) tube(Array.from({length:19},(_,j)=>{
+          const t=j/18;
+          return polar(a+k*.22+.28*sin(6*t+k),.68-.18*t+.04*sin(11*t),.28-t*(1.23+.3*cos(a+k)));
+        }),t=>.009-.006*t,ice,.48,36,5);
       }
-      tilt=.34;turn=.25;
+      tilt=.51;turn=.25;
     }
   }
 
@@ -382,6 +386,36 @@ function marineModel(id, step) {
   else crab();
 
   const group = new T.Group();
+  // Deform in local coordinates, so adjoining parts move together even when
+  // the material is split across separate opacity batches.
+  const time=group.userData.time={value:0};
+  let motion='';
+  if(id===0 && step) motion=`
+    transformed.z += .17*smoothstep(-.35,1.55,p.x)*sin(3.4*t-2.2*p.x);
+    transformed.y += .07*smoothstep(.25,.45,abs(p.z))*sin(4.1*t+p.z);
+    transformed.x += .025*smoothstep(.34,.65,p.y)*sin(3.*t+p.x*4.);`;
+  if(id===1 && step===0) motion=`transformed.x += .04*sin(3.*t+p.y*3.);`;
+  if(id===1 && (step===1 || step===2)) motion=`
+    transformed.x += .065*smoothstep(-.87,.93,p.y)*sin(1.6*t+p.y);
+    transformed.z += .04*smoothstep(.42,.92,p.y)*sin(2.3*t+4.*p.x);`;
+  if(id===1 && step===3) motion=`
+    transformed.y += .15*dot(p.xz,p.xz)*sin(t*3.8);
+    transformed.xz *= 1.+.05*cos(3.8*t);`;
+  if(id===1 && step===4) motion=`
+    float pulse=sin(t*2.45+.6*sin(t*2.45));
+    transformed.xz *= 1.-.095*pulse*smoothstep(-.3,.15,p.y);
+    transformed.y += .06*pulse*smoothstep(.15,.85,p.y);
+    transformed.xz += smoothstep(-.2,1.36,-p.y)*vec2(.18*sin(1.8*t+3.*p.y+p.z),.1*cos(t*2.+p.y*4.+p.x));`;
+  if(id===2 && !step) motion=`
+    transformed.x += .12*smoothstep(-1.3,1.2,-p.y)*sin(1.75*t+1.1*p.y);`;
+  if(id===2 && step) motion=`
+    float arm=smoothstep(.05,.95,length(p.xz)-.52*p.y);
+    transformed.y+=.073*arm*sin(2.1*t+5.*p.x+3.*p.z);
+    transformed.xz+=arm*vec2(.072*cos(t*1.8+4.*p.z),.055*sin(t*1.7+4.*p.x));`;
+  if(id===3 && step) motion=`
+    float reach=smoothstep(.48,1.45,length(p.xz));
+    transformed.y+=.057*reach*sin(2.8*t+6.*p.z+p.x);
+    transformed.z+=.055*reach*cos(2.8*t+6.*p.z+p.x);`;
   for (const [opacity,data] of batches) {
     const geo=new T.BufferGeometry();
     geo.setIndex(data.indices);
@@ -392,15 +426,20 @@ function marineModel(id, step) {
       opacity, transparent:opacity<1, depthWrite:opacity===1
     });
     // Grazing highlights make the edges of translucent eggs and the bell visible.
-    if(opacity<.6) {
-      material.onBeforeCompile=shader=>{
-        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    material.customProgramCacheKey=()=>`${id}-${step}-${opacity<.6}`;
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.swimTime=time;
+      shader.vertexShader='uniform float swimTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float t=swimTime;
+        vec3 p=position;
+        ${motion}`);
+      if(opacity<.6) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
           float rim = pow(1.0-abs(dot(normal,normalize(vViewPosition))), 2.5);
           outgoingLight += vec3(0.45,0.8,0.94)*rim;
           diffuseColor.a += (1.0-diffuseColor.a)*rim*.67;
           #include <opaque_fragment>`);
-      };
-    }
+    };
     const mesh=new T.Mesh(geo,material);
     mesh.renderOrder=1-opacity;
     group.add(mesh);
@@ -410,6 +449,6 @@ function marineModel(id, step) {
   const size=box.getSize(new T.Vector3());
   for (const mesh of group.children) mesh.position.sub(center);
   group.scale.setScalar(2/Math.max(size.x,size.y,size.z));
-  group.rotation.set(tilt,turn,0);
+  group.rotation.set(tilt,turn,id===1 && step===4?-.24:0);
   return group;
 }

@@ -3,22 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#d6f0fa">
+  <meta name="theme-color" content="#0a304c">
   <title>香港海洋生物成長週期（WebAR）</title>
-  <link rel="stylesheet" href="reef.css?v=fit1">
+  <link rel="stylesheet" href="ocean.css?v=1">
   <script defer src="artwork.js"></script>
-  <script defer src="life.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="life.js?v=ocean1"></script>
   <script defer src="vendor/cv.js"></script>
   <script defer src="vendor/aruco.js"></script>
   <script defer src="vendor/three.min.js"></script>
-  <script defer src="models.js"></script>
-  <script defer src="model-view.js"></script>
+  <script defer src="models.js?v=ocean1"></script>
+  <script defer src="model-view.js?v=ocean1"></script>
   <script defer src="scanner.js"></script>
-  <script defer src="guide.js?v=fit1"></script>
+  <script defer src="guide.js?v=ocean1"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="wave" viewBox="0 0 24 24"><path d="M2 16c1-12 16-16 19-6-6-4-11 4-4 6m-15 3q2-3 5-1t5 0 5 0 5 0M4 12q4-7 12-6"/></symbol>
+    <symbol id="hand" viewBox="0 0 24 24"><path d="M10 15V6a1.5 1.5 0 0 1 3 0v5-1a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v3q0 6-6 6h-2c-4 0-4-2-9-7-1.5-2 .6-3.6 2.1-2.4L10 15ZM6 9a6 6 0 1 1 11-4"/></symbol>
+    <symbol id="infoIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.4"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+    <symbol id="swipe" viewBox="0 0 24 24"><path d="M3 4h18m-3-3 3 3-3 3M6 1 3 4l3 3M10 16l-2-6a1.5 1.5 0 0 1 3-1l2 4q4-3 7 0l1 5q0 4-5 4h-3l-7-5q-2-3 1-3Z"/></symbol>
     <symbol id="cam" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-2q5 5 0 10m3-13q7 8 0 16"/></symbol>
     <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></symbol>
@@ -37,32 +41,33 @@
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
     <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/></symbol>
   </svg>
+  <img id="water" alt=""><img hidden id="logo" alt="">
+  <div id="drift" aria-hidden="true"></div>
   <header>
     <div class="brand"><a id="back" href="#home" hidden><svg><use href="#arrow"/></svg>返回</a>
-      <img id="logo" alt="香港教育大學賽馬會小學">
+      <button id="guide" aria-label="香港教育大學賽馬會小學：使用說明及掃描卡">
+        <img id="crest" alt=""><span>教大賽馬會小學<small>WebAR 教育</small></span>
+      </button>
     </div>
-    <h1>香港海洋生物成長週期 <span>(WebAR)</span></h1>
     <nav aria-label="顯示模式">
-      <button id="deep" aria-pressed="true"><svg><use href="#wave"/></svg>深海模式</button>
-      <button id="scanBtn" aria-pressed="false"><svg><use href="#cam"/></svg>實景 AR</button>
+      <button id="deep" aria-pressed="true">深海模式</button>
+      <button id="scanBtn" aria-pressed="false"><svg><use href="#cube"/></svg>實景 AR</button>
     </nav>
   </header>
   <main>
-    <section id="home">
-      <div class="homeTitle"><h2>香港常見海洋生物成長週期</h2><p>點選任一階段，從不同角度觀察 3D 模型</p></div>
-      <div id="matrix"></div>
-      <div class="homeLinks">
-        <button id="guide"><svg><use href="#help"/></svg>使用說明</button>
-        <a href="cards.html" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印 AR 掃描卡</a>
-      </div>
+    <section id="home" aria-label="選擇海洋生物">
+      <div id="shoal"></div>
+      <h1><svg><use href="#hand"/></svg>點擊一隻海洋生物，開始探索牠的成長週期</h1>
+      <button id="homeCamera" class="shutter" aria-label="拍攝海底全景" title="拍攝海底全景"><svg><use href="#cam"/></svg></button>
     </section>
     <section id="detail" hidden>
+      <div id="heading" aria-live="polite"><h2></h2><span id="stageName"></span></div>
       <div id="lens">
-        <img id="water" alt="">
         <video hidden autoplay playsinline muted></video>
-        <canvas id="model" hidden aria-label="拖曳轉動 3D 模型，雙指開合或滾輪縮放"></canvas>
-        <div id="label"><div id="habitat"></div><h2 id="stageName"></h2></div>
-        <div id="sizeTag"><svg><use href="#size"/></svg><span></span></div>
+        <canvas id="model" hidden aria-label="左右滑動切換階段，按住後拖曳轉動，雙指縮放"></canvas>
+        <div id="burst" aria-hidden="true"></div>
+        <button id="previous" class="arrow" aria-label="上一階段"><svg><use href="#chevron"/></svg></button>
+        <button id="following" class="arrow" aria-label="下一階段"><svg><use href="#chevron"/></svg></button>
         <div id="tools" hidden role="group" aria-label="模型操作">
           <button id="spin" title="自轉" aria-label="自轉" aria-pressed="false"><svg><use href="#cycle"/></svg></button>
           <button id="bigger" title="放大" aria-label="放大">＋</button>
@@ -70,46 +75,38 @@
           <button id="smaller" title="縮小" aria-label="縮小">−</button>
           <button id="resetView" title="復位" aria-label="復位"><svg><use href="#reset"/></svg></button>
         </div>
-        <div id="modelHint" hidden>
-          <svg viewBox="0 0 142 32"><path d="M74 27C-8 27-10 6 55 3M87 3c64 3 63 22-7 24" stroke-width="3"/><path d="m66 20 12 7-12 5Z" fill="currentColor"/></svg>
-          <span>手指滑動可 360° 旋轉及縮放</span>
-        </div>
         <div id="message" hidden role="status"></div>
       </div>
       <div id="below">
-        <div class="progressHead">成長進度（點擊切換階段）</div>
-        <nav id="stages" aria-label="成長進度"></nav>
         <article>
           <div class="factHead">
-            <h3><svg><use href="#idea"/></svg><span id="factName"></span></h3>
-            <button id="more" aria-haspopup="dialog">看全文</button>
-            <button id="read" aria-label="語音朗讀" aria-pressed="false"><svg><use href="#sound"/></svg><span>語音朗讀</span></button>
+            <h3><svg><use href="#infoIcon"/></svg><span id="factName"></span></h3>
+            <button id="read" aria-label="語音朗讀" title="語音朗讀" aria-pressed="false"><svg><use href="#sound"/></svg></button>
+            <button id="more" aria-label="展開資訊與觀察筆記" title="展開資訊與觀察筆記" aria-haspopup="dialog"><svg><use href="#expand"/></svg></button>
           </div>
-          <dl>
-            <div><dt><svg><use href="#clock"/></svg>成長時間：</dt><dd id="age"></dd></div>
-            <div><dt><svg><use href="#size"/></svg>大小：</dt><dd id="length"></dd></div>
-            <div><dt><svg><use href="#food"/></svg>吃什麼：</dt><dd id="feed"></dd></div>
-          </dl>
-          <p id="story"></p>
+          <ul id="facts"></ul>
         </article>
+        <div id="modelHint"><svg><use href="#swipe"/></svg>由右向左滑動，查看下一階段</div>
+        <nav id="stages" aria-label="成長進度"></nav>
         <footer>
-          <button id="snap"><svg><use href="#cam"/></svg>拍照留念</button>
-          <button id="album"><svg><use href="#picture"/></svg>實物相片</button>
-          <button id="observe" class="primary"><svg><use href="#magnify"/></svg><span></span></button>
+          <button id="album" aria-label="查看參考圖" title="查看參考圖"><svg><use href="#picture"/></svg></button>
+          <button id="snap" class="shutter" aria-label="拍照留念" title="拍照留念"><svg><use href="#cam"/></svg></button>
+          <button id="adjust" aria-label="模型操作" title="模型操作" aria-controls="tools" aria-expanded="false"><svg><use href="#cycle"/></svg></button>
         </footer>
       </div>
     </section>
   </main>
+  <div class="credit">WebAR 互動學習 <span>｜</span> madnessxr.github.io/edujcps-webar</div>
   <dialog id="info" aria-labelledby="infoTitle">
     <button class="round dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button>
     <h2 id="infoTitle">使用說明</h2>
     <h3>探索圖鑑</h3>
-    <p>點選總覽中任何階段進入深海模式。金色標籤代表浮游階段。按「實物相片」可查看原圖，左右滑動切換相片。</p>
+    <p>點選海中的成體，由第一階段開始。向左滑動查看下一階段，向右回看。也可點選箭頭或時間線。按資訊欄的展開圖示閱讀觀察筆記，按相片圖示查看參考圖。</p>
     <h3>用鏡頭觀察</h3>
     <p>先<a href="cards.html" target="_blank" rel="noopener">列印掃描卡</a>或在另一部裝置上顯示。按「實景 AR」並允許使用相機，讓一張卡的黑框及白邊完整入鏡。移動卡片，看看立體模型如何跟著移動。</p>
     <p>請用 HTTPS 網址開啟。影像只在這部裝置上處理，關閉掃描就會停止相機。</p>
     <h3>操作 3D 模型</h3>
-    <p>單指拖曳轉動，雙指開合或滑鼠滾輪縮放。右邊第一個按鈕控制自轉，最後一個按鈕回到原來角度和大小。模型為教學示意，細節請對照相片。朗讀語言視乎裝置提供的語音。</p>
+    <p>按住模型片刻再拖曳即可轉動，雙指開合或滑鼠滾輪可縮放。按相機右邊的雙箭頭可開啟自轉、縮放及復位工具。朗讀語言視乎裝置提供的語音。</p>
     <h3>觀察小提示</h3>
     <p>浮游生物也能活動，但難以逆著海流長距離游動。試試找出哪幾種生物在幼年時過著浮游生活。</p>
     <small>資料整理自《AR_水下生命》。時間和大小為參考值，受水溫、食物等因素影響。照片及 AR 影像並非等比例顯示。</small>

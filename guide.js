@@ -1,7 +1,31 @@
 const $=selector=>document.querySelector(selector);
 const icon=name=>`<svg aria-hidden="true"><use href="#${name}"/></svg>`;
-const thumb=(i,j)=>`<img src="photos/stage-${i}${j}.webp" alt="">`;
-const names=['青石斑魚','海月水母','真蛸／八爪魚','遠海梭子蟹／藍花蟹'];
+const names=['青石斑魚','海月水母','真蛸 / 八爪魚','遠海梭子蟹'];
+const titles=['青石斑魚','海月水母','八爪魚','藍花蟹'];
+const notes=[
+  [
+    ['卵膜透明，卵黃旁有一顆小油球。','卵隨海流漂浮，胚胎靠卵黃發育。','約一天後，仔魚破膜而出。'],
+    ['身體近乎透明，腹部有卵黃囊。','屬浮游生物，隨海流尋找食物和庇護。','背鰭和腹鰭逐漸長出長棘。'],
+    ['長棘縮短，魚鰭和鱗片漸漸長齊。','在近岸礁石或紅樹根之間躲藏。','游泳能力增強，能主動追捕小蝦。'],
+    ['身上有橙色斑點和深色橫帶。','躲在礁石旁，等獵物靠近才出擊。','通常先成熟為雌魚，部分會變成雄魚。']
+  ],[
+    ['身體像顆小橄欖，表面長滿纖毛。','靠纖毛划水，隨海流漂浮。','找到合適的硬表面後便會附著。'],
+    ['外形像小海葵，口邊有一圈觸手。','固著在岩石或貝殼上，用觸手捕食。','身旁能長出小芽，形成新水螅體。'],
+    ['身體橫向收縮，像疊起來的圓盤。','底部仍然固著，不會隨海流漂走。','圓盤逐一脫離，變成多隻小水母。'],
+    ['像小雪花，八個緣葉末端分叉。','靠緣葉收縮划水，重新開始浮游。','緣葉之間慢慢長滿，形成圓傘。'],
+    ['傘部半透明，中央通常有四個馬蹄形生殖腺。','隨海流漂浮，用觸手和黏液捕捉食物。','成體有繁殖能力，展開下一代的生命週期。']
+  ],[
+    ['一粒粒水滴形的卵連成串。','母章魚守在岩洞內，噴水清潔卵串。','胚胎的眼睛逐漸變得清晰。'],
+    ['身體透明，已有八條短腕和墨囊。','能噴水移動，但仍是浮游生物。','腕漸漸伸長，吸盤數目增加。'],
+    ['腕變長，吸盤有助抓緊岩石。','離開水層，搬進海底岩縫或空貝殼。','逐漸學會利用體色隱藏自己。'],
+    ['八條腕上有一排排吸盤。','住在海底洞穴，用腕探索岩縫覓食。','雌章魚產卵後會守護卵串至孵化。']
+  ],[
+    ['小卵聚成一團，藏在母蟹腹部下方。','母蟹搧動腹肢，讓海水流過卵團。','隨胚胎發育，卵團顏色逐漸變深。'],
+    ['身體透明，頭胸甲有背棘、額棘及側棘。','在水中浮游，長棘可增加水中阻力。','經過多次蛻殼，變成大眼幼體。'],
+    ['複眼突出，有一對螯，腹部向後伸。','仍可游泳，開始靠近海底。','變成稚蟹時，腹部會摺到身體下方。'],
+    ['最後一對腳扁平，像一對船槳。','能划水游泳，也常半埋在沙泥中。','成熟雄蟹常有鮮藍色的螯和花紋。']
+  ]
+];
 // Short labels for the stage selector. Full descriptions and original photos live in life.js.
 const guide=[
   [
@@ -32,14 +56,33 @@ const viewer=$('#viewer'), large=$('#large'), video=$('video');
 const appTitle=document.title;
 let id=0,step=0,view,ar=false,tracked=false,voice,noticeTimer;
 $('#logo').src=artwork.school;
-$('#water').src=artwork.water;
-document.body.style.setProperty('--water',`url("${artwork.water}")`);
-$('#matrix').innerHTML=`<div class="columns"><b>海洋生物</b>${[1,2,3,4,5].map(n=>`<b>階段 ${n}</b>`).join('')}</div>`+
-  guide.map((row,i)=>`<section class="speciesRow"><div class="name"><h3>${names[i].replace('／','<wbr>／')}</h3><i>${species[i].latin}</i></div>
-    <div class="sequence">${row.map(([name,,type],j)=>`
-      <a href="#life/${i}/${j}" aria-label="${species[i].name}：${name}">
-        ${thumb(i,j)}<div>${name}${type==='浮游'?'<em>浮游階段</em>':''}</div>
-      </a>`).join('')}</div></section>`).join('');
+$('#crest').src=oceanArt.crest;
+$('#shoal').innerHTML=names.map((name,i)=>`
+  <a href="#life/${i}/0" aria-label="${name}，探索${species[i].name}成長週期">
+    <img alt="" draggable="false" src="${oceanArt.animals[i]}">
+    <span>${name}<small>（${['成魚','水母體','成體','成體'][i]}）${icon('hand')}</small></span>
+  </a>`).join('');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function bubbles(container,count,burst) {
+  container.replaceChildren();
+  for(let i=0;i<count;i++){
+    const b=document.createElement('i');
+    const r=Math.random, diameter=burst?5+31*r()**2:2+8*r()**3;
+    b.style.cssText=`left:${burst?17+66*r():100*r()}%;width:${diameter}px;--sway:${r()*88-44}px;
+      animation-duration:${burst?.74+r()*.63:10+14*r()}s;animation-delay:${burst?r()*.21:-24*r()}s`;
+    if(burst) b.onanimationend=()=>b.remove();
+    container.append(b);
+  }
+}
+bubbles($('#drift'),34,false);
+function transformStage(){
+  if(reduceMotion.matches) return;
+  bubbles($('#burst'),35,true);
+  const canvas=$('#model');
+  canvas.getAnimations().forEach(a=>a.cancel());
+  canvas.animate([{opacity:.05,transform:ar?'none':'scale(.82)'},{opacity:1,transform:'none'}],
+    {duration:540,easing:'ease-out'});
+}
 function notify(text) {
   clearTimeout(noticeTimer);
   $('#toast').textContent=text;
@@ -51,75 +94,84 @@ function message(html='') {
   $('#message').hidden=!html;
 }
 function getView() {
-  try { view??=createModelView(); return true; }
+  try { view??=createModelView(swipe); return true; }
   catch(err) {
     console.error(err);
-    message('此裝置未能啟動 WebGL。請開啟硬件加速，或按「實物相片」查看圖片。');
+    message('此裝置未能啟動 WebGL。請開啟硬件加速，或按相片圖示查看圖片。');
     $('#snap').disabled=true;
     return false;
   }
 }
-// Keep the action row on screen. Measure the actual text after wrapping rather
-// than assuming every stage, font and browser toolbar takes the same space.
-function fitStage() {
-  const detail=$('#detail'), panel=$('#below'), lens=$('#lens');
-  if(detail.hidden) return;
-  panel.classList.remove('brief','summary');
-  const sideBySide=getComputedStyle(panel).display==='flex';
-  function fits() {
-    if(sideBySide) return panel.scrollHeight<=panel.clientHeight;
-    const minLens=Math.min(305,Math.max(218,detail.clientHeight*.42));
-    return lens.clientHeight>=minLens;
-  }
-  if(!fits()) {
-    panel.classList.add('brief');
-    if(!fits()) panel.classList.add('summary');
-  }
-}
-new ResizeObserver(fitStage).observe($('#detail'));
-document.fonts.ready.then(fitStage);
-
 function setStage(animal,index) {
+  const changed=!$('#detail').hidden && (id!==animal || step!==index);
   stopReading();
   id=animal;
   step=index;
-  const row=guide[id], [label,en,type,size]=row[step], s=species[id], stage=s.stages[step];
+  const row=guide[id], [label,,type]=row[step], s=species[id];
   document.title=`${s.name} · ${label}｜${appTitle}`;
   $('#detail').hidden=false;
   $('#home').hidden=true;
   $('#back').hidden=false;
   document.body.classList.add('studying');
-  $('#habitat').className=type==='浮游'?'plankton':'';
-  $('#habitat').innerHTML=`${icon('wave')}〔${type}階段〕`;
-  $('#stageName').textContent=`階段 ${step+1}: ${label} (${en})`;
-  $('#sizeTag span').textContent=`真實大小：${size}`;
-  $('#stages').innerHTML=row.map(([name,,kind],j)=>`
-    <button data-step="${j}" ${step===j?'aria-current="step"':''} class="${j<step?'done':''}">
-      <span class="bubble">${thumb(id,j)}<b>${j+1}</b></span>
-      <strong><span>階段 ${j+1}: </span>${name}</strong>
-      ${kind==='浮游'?'<small>〔浮游階段〕</small>':''}
-    </button>`).join('');
-  const animalName=['青石斑魚','海月水母','八爪魚','藍花蟹'][id];
-  $('#factName').textContent=label.includes(animalName)?`${label}小知識`:`${animalName} · ${label}小知識`;
-  $('#age').textContent=stage[3];
-  $('#length').textContent=size;
-  $('#feed').textContent=stage[5];
-  $('#story').textContent=id===0 && step===1
-    ? '剛孵化的仔魚身體近乎透明，帶著卵黃囊隨海流漂流，是海洋中的浮游生物。'
-    : stage[2];
-  $('#observe span').textContent=type==='浮游'?'觀察浮游生物特徵':'觀察生物特徵';
+  if($('#water').dataset.scene!=='abyss') background('abyss');
+  const adult=step===row.length-1;
+  $('#heading h2').textContent=`${titles[id]}成長週期`;
+  $('#stageName').textContent=`階段 ${step+1}/${row.length}：${label}${adult?(id===1?'（成體）':''):`（${type}）`}`;
+  $('#stages').innerHTML=row.map(([name],j)=>`
+    <button data-step="${j}" ${step===j?'aria-current="step"':''} aria-label="階段 ${j+1}：${name}">
+      ${j===row.length-1 && id>=2?'成體':name}</button>`).join('');
+  $('#factName').textContent=`${titles[id]}（${adult?'成體':label}）資訊`;
+  $('#facts').innerHTML=[s.latin,...notes[id][step]].map((text,i)=>
+    `<li>${['學名','體特徵','生態習性','成長狀態'][i]}：${text}</li>`).join('');
   $('#snap').disabled=ar&&!tracked;
-  fitStage();
   if ((!ar || tracked) && getView()) {
     message();
     view.show(id,step);
+    if(changed) transformStage();
   }
+  $('#adjust').disabled=$('#model').hidden;
 }
+function background(scene){
+  $('#water').dataset.scene=scene;
+  $('#water').src=oceanArt[scene];
+}
+function moveTo(index) {
+  const n=guide[id].length;
+  if($('#detail').hidden || (index+n)%n===step) return;
+  setStage(id,(index+n)%n);
+  history.replaceState(null,'',`#life/${id}/${step}`);
+}
+function swipe(start,end){
+  const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+  if(Math.abs(dx)>Math.max(36,Math.abs(dy)*1.35)) moveTo(step+(dx<0?1:-1));
+}
+let startPoint;
+$('#detail').onpointerdown=e=>{
+  if(!e.isPrimary || e.target.closest('a,button,canvas,#tools')) { startPoint=null; return; }
+  startPoint=e;
+  $('#detail').setPointerCapture(e.pointerId);
+};
+$('#detail').onpointercancel=()=>startPoint=null;
+$('#detail').onpointerup=e=>{
+  if(startPoint?.pointerId===e.pointerId) swipe(startPoint,e);
+  startPoint=null;
+};
+$('#previous').onclick=()=>moveTo(step-1);
+$('#following').onclick=()=>moveTo(step+1);
+document.addEventListener('keydown',e=>{
+  if($('dialog[open]') || e.altKey || e.metaKey || e.ctrlKey) return;
+  if(e.key==='ArrowRight') moveTo(step+1);
+  if(e.key==='ArrowLeft') moveTo(step-1);
+});
+$('#adjust').onclick=()=>{
+  const tools=$('#tools');
+  tools.hidden=!tools.hidden;
+  $('#adjust').setAttribute('aria-expanded',String(!tools.hidden));
+};
 $('#stages').onclick=e=>{
   const button=e.target.closest('button');
   if(!button) return;
-  setStage(id,Number(button.dataset.step));
-  history.replaceState(null,'',`#life/${id}/${step}`);
+  moveTo(Number(button.dataset.step));
   $('#stages [aria-current]').focus({preventScroll:true});
 };
 
@@ -134,7 +186,7 @@ const scanner=createScanner((marker,w,h)=>{
 },()=>{
   tracked=false;
   view.hide();
-  $('#snap').disabled=true;
+  $('#adjust').disabled=$('#snap').disabled=true;
   message(`請對準一張掃描卡，讓黑框及白邊完整入鏡。<a href="cards.html" target="_blank" rel="noopener">查看掃描卡</a>`);
 },reason=>{
   leaveAR();
@@ -164,13 +216,12 @@ $('#scanBtn').onclick=()=>{
   stopReading();
   view.hide();
   mode(true);
-  $('#snap').disabled=true;
+  $('#adjust').disabled=$('#snap').disabled=true;
   message('正在開啟相機，請允許使用鏡頭。');
   scanner.start();
 };
 $('#deep').onclick=()=>{
   if(ar) { leaveAR(); setStage(id,step); }
-  else if($('#detail').hidden) location.hash='life/0/1';
 };
 function route() {
   leaveAR();
@@ -181,6 +232,8 @@ function route() {
   else {
     document.title=appTitle;
     document.body.classList.remove('studying');
+    background('coast');
+    $('#burst').replaceChildren();
     $('#detail').hidden=$('#back').hidden=true;
     $('#home').hidden=false;
   }
@@ -198,7 +251,7 @@ function stopReading() {
     voice=null;
     speechSynthesis.cancel();
   }
-  $('#read span').textContent='語音朗讀';
+  $('#read').setAttribute('aria-label','語音朗讀');
   $('#read').setAttribute('aria-pressed','false');
 }
 $('#read').onclick=()=>{
@@ -213,7 +266,7 @@ $('#read').onclick=()=>{
   speech.lang=local?.lang || 'zh-HK';
   speech.rate=.91;
   voice=speech;
-  $('#read span').textContent='停止朗讀';
+  $('#read').setAttribute('aria-label','停止朗讀');
   $('#read').setAttribute('aria-pressed','true');
   speech.onend=speech.onerror=e=>{
     if(voice!==speech) return;
@@ -240,25 +293,21 @@ function popup(content) {
 }
 $('#more').onclick=()=>{
   const stage=species[id].stages[step];
-  popup(`<h2>${$('#factName').textContent}</h2>
+  const [label,en,kind,,observation]=guide[id][step];
+  popup(`<h2>${label} · ${kind}階段</h2><p>${species[id].name} <i>${species[id].latin}</i> · ${en}</p>
+    <p>${stage[2]}</p><h3>觀察筆記</h3><p>${observation}</p>
     <p><b>成長時間：</b>${stage[3]}</p><p><b>大小：</b>${stage[4]}</p>
-    <p><b>吃什麼：</b>${stage[5]}</p><p>${stage[2]}</p>`);
-};
-$('#observe').onclick=()=>{
-  const [label,,kind,,observation]=guide[id][step];
-  popup(`<h2>${label} · ${kind}階段</h2><p>${observation}</p>
-    <h3>發育與大小</h3><p>${species[id].stages[step][1]}：${species[id].stages[step][4]}。</p>
-    ${id===0 && step===1 ? `<p>${species[id].stages[step][2]}</p>`:''}
+    <p><b>吃什麼：</b>${stage[5]}</p>
     <h3>成長中的變化</h3><p>${species[id].focus}</p>
     <p class="note">浮游生物可以活動，卻難以長距離逆流游動。模型並非等比例，大小及日齡會因環境而異。</p>
-    <button class="primary" id="compare">${icon('picture')}對照實物相片</button>`);
+    <button class="primary" id="compare">${icon('picture')}查看參考圖</button>`);
   $('#compare').onclick=()=>album(0);
 };
 function album(n) {
   const photos=Object.entries(species[id].stages[step][6]);
   const i=(n+photos.length)%photos.length, [key,caption]=photos[i];
   popup(`<h2>${species[id].name} · ${guide[id][step][0]}</h2>
-    <img class="sample" src="photos/${key}.webp" alt="${caption}"><p>${caption}</p>
+    <img class="sample" src="photos/${key}.webp?v=ocean1" alt="${caption}"><p>${caption}</p>
     ${photos.length>1?`<nav class="flips"><button id="prev" aria-label="上一張">${icon('arrow')}</button>
     ${i+1} / ${photos.length}<button id="next" aria-label="下一張">${icon('arrow')}</button></nav>`:''}`);
   if(photos.length>1) {
@@ -278,24 +327,34 @@ viewer.onkeydown=e=>{
   if(e.key==='ArrowLeft') $('#prev')?.click();
 };
 $('#album').onclick=()=>album(0);
-$('#snap').onclick=()=>{
-  if(!view || (ar && (!tracked || video.readyState<2))) return notify('請先將掃描卡對準鏡頭。');
+$('#homeCamera').onclick=$('#snap').onclick=()=>{
+  const home=$('#detail').hidden;
+  if(!home && (!view || (ar && (!tracked || video.readyState<2)))) return notify('請先將掃描卡對準鏡頭。');
+  const area=home?$('#water'):$('#model');
   const img=document.createElement('canvas'), ctx=img.getContext('2d');
-  const w=img.width=Math.min(1920,$('#model').clientWidth*2);
-  const h=Math.round(w*$('#model').clientHeight/$('#model').clientWidth);
+  const w=img.width=Math.min(1920,area.clientWidth*2);
+  const h=Math.round(w*area.clientHeight/area.clientWidth);
   const footer=Math.round(w*.105);
   img.height=h+footer;
   try {
     if(ar) drawVideo(ctx,video,w,h);
-    else ctx.drawImage($('#water'),0,0,w,h);
-    view.capture(ctx,w,h);
+    else {
+      const bg=$('#water').getBoundingClientRect(), rect=area.getBoundingClientRect();
+      const ratio=w/rect.width;
+      ctx.drawImage($('#water'),(bg.x-rect.x)*ratio,(bg.y-rect.y)*ratio,bg.width*ratio,bg.height*ratio);
+      if(home) for(const animal of document.querySelectorAll('#shoal img')){
+        const r=animal.getBoundingClientRect();
+        ctx.drawImage(animal,r.x*ratio,r.y*ratio,r.width*ratio,r.height*ratio);
+      }
+    }
+    if(!home) view.capture(ctx,w,h);
     ctx.fillStyle='#e6f8ff';
     ctx.fillRect(0,h,w,footer);
     ctx.drawImage($('#logo'),w*.024,h+footer*.14,footer*.72*1021/270,footer*.72);
     ctx.fillStyle='#0e3851';
     ctx.font=`bold ${w*.036}px sans-serif`;
     ctx.textAlign='right';
-    const label=`${species[id].name} · ${guide[id][step][0]}`;
+    const label=home?'香港海洋生物成長週期':`${species[id].name} · ${guide[id][step][0]}`;
     ctx.fillText(label,w*.97,h+.64*footer,w*.63);
     const src=img.toDataURL('image/jpeg',.94);
     popup(`<h2>拍照留念</h2><img class="sample" src="${src}" alt="${label}">

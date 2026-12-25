@@ -1,4 +1,4 @@
-function createModelView() {
+function createModelView(onSwipe) {
   const T=THREE, canvas=$('#model'), spin=$('#spin'), tools=$('#tools');
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
   const camera=new T.PerspectiveCamera(32,1,.1,30);
@@ -11,9 +11,12 @@ function createModelView() {
     scene.add(light);
   }
   // Keep tracked pose separate from the student's rotation and the model's default pose.
-  const anchor=new T.Group(), orbit=new T.Group();
+  const anchor=new T.Group(), current=new T.Group(), orbit=new T.Group();
   scene.add(anchor);
-  anchor.add(orbit);
+  anchor.add(current);
+  current.add(orbit);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let fixed,gesture;
   let model, frame, lastTime, spinning=false, zoom=1, target=null, wide=false;
   const touches=new Map();
   const {clamp}=T.MathUtils;
@@ -25,9 +28,9 @@ function createModelView() {
     const width=Math.round(w*dpr), height=Math.round(h*dpr);
     if (width!==canvas.width || height!==canvas.height) renderer.setSize(width,height,false);
     // Shift the projection centre instead of stretching the model at the screen edges.
-    const fit=wide ? Math.min(w*.85,h*1.19) : Math.min(w*.88,h*.76);
+    const fit=wide ? Math.min(w*.92,h*1.18) : Math.min(w*.9,h*1.01);
     camera.zoom=zoom*(target ? target.width*w*1.58 : fit)/h;
-    camera.setViewOffset(w,h,w*(.5-(target?.x ?? .5)),h*(.5-(target?.y ?? .54)),w,h);
+    camera.setViewOffset(w,h,w*(.5-(target?.x ?? .5)),h*(.5-(target?.y ?? .5)),w,h);
     // Tone down the black/white marker behind translucent tissue, not the camera feed.
     if (target) {
       const radius=target.width*w*.96*Math.max(1,Math.sqrt(zoom));
@@ -38,20 +41,29 @@ function createModelView() {
   new ResizeObserver(draw).observe(canvas);
   canvas.addEventListener('webglcontextrestored',draw);
   function tick(now) {
-    orbit.rotation.y+=Math.min(now-lastTime,80)*.00052;
+    frame=null;
+    if(!model) return;
+    if(!reduced.matches || spinning) frame=requestAnimationFrame(tick);
+    if(now-lastTime<31 || document.querySelector('dialog[open]')) return;
+    if(spinning) orbit.rotation.y+=Math.min(now-lastTime,80)*.00052;
     lastTime=now;
+    const t=reduced.matches?0:now*.001;
+    model.userData.time.value=t;
+    const amplitude=target?.35:1;
+    current.position.set(fixed?0:.071*Math.sin(t*.91)*amplitude,
+      fixed?0:.085*Math.sin(t*1.47)*amplitude,0);
+    current.rotation.z=fixed?0:.043*Math.sin(t*.97)*amplitude;
     draw();
-    frame=requestAnimationFrame(tick);
   }
+  function wake() {
+    if(model && frame==null) frame=requestAnimationFrame(tick);
+  }
+  reduced.addEventListener('change',wake);
   function auto(on) {
     spinning=on;
     spin.setAttribute('aria-pressed',String(on));
     spin.title=on?'暫停自轉':'開始自轉';
-    cancelAnimationFrame(frame);
-    if (on) {
-      lastTime=performance.now();
-      frame=requestAnimationFrame(tick);
-    }
+    if(on) wake();
   }
   function scale(value) {
     zoom=clamp(value,.4,3);
@@ -62,6 +74,7 @@ function createModelView() {
   }
   function reset() {
     touches.clear();
+    gesture=null;
     auto(false);
     orbit.rotation.set(0,0,0);
     scale(1);
@@ -78,6 +91,7 @@ function createModelView() {
     if (e.button!==0 || touches.size>=2) return;
     canvas.setPointerCapture(e.pointerId);
     touches.set(e.pointerId,e);
+    gesture=touches.size===1 && e.pointerType!=='mouse'?{start:e,mode:'pending'}:null;
   };
   function distance() {
     const [a,b]=touches.values();
@@ -91,6 +105,16 @@ function createModelView() {
       touches.set(e.pointerId,e);
       scale(zoom*distance()/initial);
     } else {
+      if(gesture) {
+        const {start}=gesture;
+        const dx=Math.abs(e.clientX-start.clientX),dy=Math.abs(e.clientY-start.clientY);
+        if(gesture.mode==='pending' && dx+dy<8) return;
+        if(gesture.mode==='swipe' || (dx>dy*1.3 && e.timeStamp-start.timeStamp<260)) {
+          gesture.mode='swipe';
+          return;
+        }
+        gesture=null;
+      }
       if (spinning) auto(false);
       touches.set(e.pointerId,e);
       const sensitivity=Math.PI/Math.min(canvas.clientWidth,canvas.clientHeight);
@@ -99,7 +123,15 @@ function createModelView() {
       draw();
     }
   };
-  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>touches.delete(e.pointerId);
+  canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+    if(touches.delete(e.pointerId)) gesture=null;
+  };
+  canvas.onpointerup=e=>{
+    const start=gesture?.start;
+    touches.delete(e.pointerId);
+    gesture=null;
+    if(start) onSwipe(start,e);
+  };
 
   function track(corners,w,h) {
     // The diagonals meet at the physical centre of the square. Their projected
@@ -129,6 +161,9 @@ function createModelView() {
   }
   function clear() {
     auto(false);
+    cancelAnimationFrame(frame);
+    frame=null;
+    gesture=null;
     touches.clear();
     if (model) {
       orbit.remove(model);
@@ -144,15 +179,21 @@ function createModelView() {
     target=null;
     canvas.style.background='';
     anchor.quaternion.identity();
-    canvas.hidden=tools.hidden=$('#modelHint').hidden=true;
+    canvas.hidden=tools.hidden=true;
+    $('#adjust').setAttribute('aria-expanded','false');
   }
   function show(id,step) {
     clear();
     wide=id===0 && step!==0;
+    fixed=(id===1 && (step===1 || step===2)) || (id===2 && step===0);
     model=marineModel(id,step);
     orbit.add(model);
-    canvas.hidden=tools.hidden=$('#modelHint').hidden=false;
+    canvas.hidden=false;
+    current.position.set(0,0,0);
+    current.rotation.z=0;
+    lastTime=performance.now();
     reset();
+    wake();
   }
   function capture(ctx,w,h) {
     if(target) {
