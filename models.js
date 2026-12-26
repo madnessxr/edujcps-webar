@@ -95,7 +95,12 @@ function marineModel(id, step) {
   function fry() {
     // Loft a bilateral volume through the side profile. Sample the supplied
     // illustration for pigmentation on both flanks, independent of viewing angle.
-    const rgb=atob(artwork.fry);
+    const texture=document.createElement('canvas');
+    texture.width=fryImage.naturalWidth;
+    texture.height=fryImage.naturalHeight;
+    const ctx=texture.getContext('2d');
+    ctx.drawImage(fryImage,0,0);
+    const rgb=ctx.getImageData(0,0,texture.width,texture.height).data;
     const xyz=(x,y,z=0)=>[(x-320)/130,(304-y)/130,z/130];
     const outline=path([[129,309,316],[143,296,322],[159,279,340],[192,254,354],
       [228,242,362],[269,237,365],[308,242,359],[348,253,339],[389,265,322],
@@ -106,8 +111,8 @@ function marineModel(id, step) {
     },(x,y,z)=>{
       const col=T.MathUtils.clamp(Math.round(x*130+200),0,359);
       const row=T.MathUtils.clamp(Math.round(76-y*130),0,142);
-      const i=3*(360*row+col);
-      return new T.Color(rgb.charCodeAt(i)/255,rgb.charCodeAt(i+1)/255,rgb.charCodeAt(i+2)/255)
+      const i=4*(texture.width*row+col);
+      return new T.Color(rgb[i]/255,rgb[i+1]/255,rgb[i+2]/255)
         .convertSRGBToLinear().multiplyScalar(1.17);
     });
     const scale=0xc8dae1;

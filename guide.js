@@ -55,13 +55,15 @@ const guide=[
 const viewer=$('#viewer'), large=$('#large'), video=$('video');
 const appTitle=document.title;
 let id=0,step=0,view,ar=false,tracked=false,voice,noticeTimer;
-$('#logo').src=artwork.school;
+$('#logo').src=oceanArt.school;
 $('#shoal').innerHTML=names.map((name,i)=>`
   <a href="#life/${i}/0" aria-label="${name}，探索${species[i].name}成長週期">
     <img alt="" draggable="false" src="${oceanArt.animals[i]}">
     <span>${name}<small>（${['成魚','水母體','成體','成體'][i]}）${icon('hand')}</small></span>
   </a>`).join('');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const wideScreen=matchMedia('(min-aspect-ratio: 9/10)');
+wideScreen.addEventListener('change',()=>background($('#detail').hidden?'coast':'abyss'));
 function bubbles(container,count,burst) {
   container.replaceChildren();
   for(let i=0;i<count;i++){
@@ -92,6 +94,56 @@ function message(html='') {
   $('#message').innerHTML=html;
   $('#message').hidden=!html;
 }
+// Classic scripts also work when a teacher opens index.html directly from disk.
+const scripts=new Map();
+function loadScript(src){
+  if(!scripts.has(src)) scripts.set(src,new Promise((resolve,reject)=>{
+    const tag=document.createElement('script');
+    tag.src=src;
+    tag.onload=resolve;
+    tag.onerror=()=>{
+      scripts.delete(src);
+      tag.remove();
+      reject(new Error(src));
+    };
+    document.head.append(tag);
+  }));
+  return scripts.get(src);
+}
+async function loadModels(){
+  await Promise.all([
+    loadScript('vendor/three.min.js'),
+    loadScript('artwork.js?v=fit3').then(()=>fryImage.decode()),
+    loadScript('models.js?v=fit3'),
+    loadScript('model-view.js?v=ocean1')
+  ]);
+}
+// A user can swipe, go back or cancel the camera while downloads are pending.
+let request=0;
+async function prepareView(scan){
+  const token=++request;
+  $('#snap').disabled=$('#adjust').disabled=true;
+  message(scan?'正在載入實景 AR…':'正在載入 3D 模型…');
+  try {
+    const ready=loadModels();
+    if(scan) await Promise.all([ready,loadScript('vendor/cv.js').then(()=>loadScript('vendor/aruco.js'))]);
+    else await ready;
+  } catch(err) {
+    if(token!==request) return;
+    message('載入失敗，請檢查網絡。<button id="retry">重新載入</button>');
+    $('#retry').onclick=()=>prepareView(scan);
+    return;
+  }
+  if(token!==request) return;
+  if(!getView()){
+    mode(false);
+    return;
+  }
+  if(scan){
+    message('正在開啟相機，請允許使用鏡頭。');
+    scanner.start();
+  } else showModel();
+}
 function getView() {
   try { view??=createModelView(swipe); return true; }
   catch(err) {
@@ -100,6 +152,11 @@ function getView() {
     $('#snap').disabled=true;
     return false;
   }
+}
+function showModel(){
+  message();
+  view.show(id,step);
+  $('#adjust').disabled=$('#snap').disabled=false;
 }
 function setStage(animal,index) {
   const changed=!$('#detail').hidden && (id!==animal || step!==index);
@@ -122,17 +179,16 @@ function setStage(animal,index) {
   $('#factName').textContent=`${titles[id]}（${adult?'成體':label}）資訊`;
   $('#facts').innerHTML=[s.latin,...notes[id][step]].map((text,i)=>
     `<li>${['學名','體特徵','生態習性','成長狀態'][i]}：${text}</li>`).join('');
-  $('#snap').disabled=ar&&!tracked;
-  if ((!ar || tracked) && getView()) {
-    message();
-    view.show(id,step);
-    if(changed) transformStage();
-  }
-  $('#adjust').disabled=$('#model').hidden;
+  if(ar && !tracked) return;
+  if(!view) return prepareView(false);
+  showModel();
+  if(changed) transformStage();
 }
 function background(scene){
-  $('#water').dataset.scene=scene;
-  $('#water').src=oceanArt[scene];
+  const water=$('#water');
+  water.dataset.scene=scene;
+  water.dataset.wide=String(wideScreen.matches);
+  water.src=oceanArt[wideScreen.matches?'wide':scene];
 }
 function moveTo(index) {
   const n=guide[id].length;
@@ -199,6 +255,7 @@ function mode(on) {
   $('#lens').classList.toggle('live',ar);
 }
 function leaveAR() {
+  request++;
   scanner.stop();
   view?.hide();
   mode(false);
@@ -207,17 +264,14 @@ function leaveAR() {
 }
 $('#scanBtn').onclick=()=>{
   if(ar) return;
+  mode(true);
   if($('#detail').hidden) {
     history.pushState(null,'','#life/0/3');
     setStage(0,3);
   }
-  if(!getView()) return;
   stopReading();
-  view.hide();
-  mode(true);
-  $('#adjust').disabled=$('#snap').disabled=true;
-  message('正在開啟相機，請允許使用鏡頭。');
-  scanner.start();
+  view?.hide();
+  prepareView(true);
 };
 $('#deep').onclick=()=>{
   if(ar) { leaveAR(); setStage(id,step); }
@@ -338,20 +392,33 @@ $('#homeCamera').onclick=$('#snap').onclick=()=>{
   try {
     if(ar) drawVideo(ctx,video,w,h);
     else {
-      const bg=$('#water').getBoundingClientRect(), rect=area.getBoundingClientRect();
+      // Match object-fit: cover, including the crop on tablets and landscape screens.
+      const water=$('#water'),bg=water.getBoundingClientRect(),rect=area.getBoundingClientRect();
       const ratio=w/rect.width;
-      ctx.drawImage($('#water'),(bg.x-rect.x)*ratio,(bg.y-rect.y)*ratio,bg.width*ratio,bg.height*ratio);
+      const fit=Math.max(bg.width/water.naturalWidth,bg.height/water.naturalHeight);
+      const bw=water.naturalWidth*fit,bh=water.naturalHeight*fit;
+      ctx.drawImage(water,(bg.x-rect.x+(bg.width-bw)/2)*ratio,(bg.y-rect.y+(bg.height-bh)/2)*ratio,bw*ratio,bh*ratio);
+      if(!home && wideScreen.matches){
+        ctx.fillStyle='#00000052';
+        ctx.fillRect(0,0,w,h);
+      }
       if(home) for(const animal of document.querySelectorAll('#shoal img')){
         const r=animal.getBoundingClientRect();
-        ctx.drawImage(animal,r.x*ratio,r.y*ratio,r.width*ratio,r.height*ratio);
+        const matrix=new DOMMatrixReadOnly(getComputedStyle(animal).transform);
+        const width=animal.clientWidth*ratio,height=width*animal.naturalHeight/animal.naturalWidth;
+        ctx.save();
+        ctx.translate((r.x+r.width/2)*ratio,(r.y+r.height/2)*ratio);
+        ctx.transform(matrix.a,matrix.b,matrix.c,matrix.d,0,0);
+        ctx.drawImage(animal,-width/2,-height/2,width,height);
+        ctx.restore();
       }
     }
     if(!home) view.capture(ctx,w,h);
-    ctx.fillStyle='#fff';
+    ctx.fillStyle='#082e46';
     ctx.fillRect(0,h,w,footer);
     const logo=$('#logo'), logoHeight=footer*.8;
     ctx.drawImage(logo,w*.024,h+footer*.1,logoHeight*logo.naturalWidth/logo.naturalHeight,logoHeight);
-    ctx.fillStyle='#0e3851';
+    ctx.fillStyle='#f2fbff';
     ctx.font=`bold ${w*.036}px sans-serif`;
     ctx.textAlign='right';
     const label=home?'香港海洋生物成長週期':`${species[id].name} · ${guide[id][step][0]}`;
