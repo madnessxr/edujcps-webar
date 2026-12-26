@@ -56,7 +56,6 @@ const viewer=$('#viewer'), large=$('#large'), video=$('video');
 const appTitle=document.title;
 let id=0,step=0,view,ar=false,tracked=false,voice,noticeTimer;
 $('#logo').src=artwork.school;
-$('#crest').src=oceanArt.crest;
 $('#shoal').innerHTML=names.map((name,i)=>`
   <a href="#life/${i}/0" aria-label="${name}，探索${species[i].name}成長週期">
     <img alt="" draggable="false" src="${oceanArt.animals[i]}">
@@ -348,9 +347,10 @@ $('#homeCamera').onclick=$('#snap').onclick=()=>{
       }
     }
     if(!home) view.capture(ctx,w,h);
-    ctx.fillStyle='#e6f8ff';
+    ctx.fillStyle='#fff';
     ctx.fillRect(0,h,w,footer);
-    ctx.drawImage($('#logo'),w*.024,h+footer*.14,footer*.72*1021/270,footer*.72);
+    const logo=$('#logo'), logoHeight=footer*.8;
+    ctx.drawImage(logo,w*.024,h+footer*.1,logoHeight*logo.naturalWidth/logo.naturalHeight,logoHeight);
     ctx.fillStyle='#0e3851';
     ctx.font=`bold ${w*.036}px sans-serif`;
     ctx.textAlign='right';
@@ -358,7 +358,7 @@ $('#homeCamera').onclick=$('#snap').onclick=()=>{
     ctx.fillText(label,w*.97,h+.64*footer,w*.63);
     const src=img.toDataURL('image/jpeg',.94);
     popup(`<h2>拍照留念</h2><img class="sample" src="${src}" alt="${label}">
-      <a class="primary" href="${src}" download="${label}.jpg">儲存相片</a><p class="note">也可以長按圖片儲存到裝置。</p>`);
+      <a class="primary" href="${src}" download="香港教育大學賽馬會小學－${label}.jpg">儲存相片</a><p class="note">也可以長按圖片儲存到裝置。</p>`);
   } catch(err) { notify('相片暫時未能儲存，請稍後再試。'); }
 };
 route();

@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a304c">
-  <title>香港海洋生物成長週期（WebAR）</title>
-  <link rel="stylesheet" href="ocean.css?v=1">
-  <script defer src="artwork.js"></script>
-  <script defer src="scene.js"></script>
+  <title>香港海洋生物成長週期｜香港教育大學賽馬會小學</title>
+  <meta name="description" content="香港教育大學賽馬會小學海洋生物互動圖鑑，透過 3D 模型與實景 AR 觀察四種海洋生物的成長週期。">
+  <link rel="stylesheet" href="ocean.css?v=school2">
+  <script defer src="artwork.js?v=school2"></script>
+  <script defer src="scene.js?v=school2"></script>
   <script defer src="life.js?v=ocean1"></script>
   <script defer src="vendor/cv.js"></script>
   <script defer src="vendor/aruco.js"></script>
@@ -15,7 +16,7 @@
   <script defer src="models.js?v=ocean1"></script>
   <script defer src="model-view.js?v=ocean1"></script>
   <script defer src="scanner.js"></script>
-  <script defer src="guide.js?v=ocean1"></script>
+  <script defer src="guide.js?v=school2"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -41,12 +42,12 @@
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
     <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/></symbol>
   </svg>
-  <img id="water" alt=""><img hidden id="logo" alt="">
+  <img id="water" alt="">
   <div id="drift" aria-hidden="true"></div>
   <header>
-    <div class="brand"><a id="back" href="#home" hidden><svg><use href="#arrow"/></svg>返回</a>
+    <div class="brand"><a id="back" href="#home" aria-label="返回首頁" hidden><svg><use href="#arrow"/></svg><span>返回</span></a>
       <button id="guide" aria-label="香港教育大學賽馬會小學：使用說明及掃描卡">
-        <img id="crest" alt=""><span>教大賽馬會小學<small>WebAR 教育</small></span>
+        <img id="logo" alt="香港教育大學賽馬會小學">
       </button>
     </div>
     <nav aria-label="顯示模式">
@@ -96,10 +97,10 @@
       </div>
     </section>
   </main>
-  <div class="credit">WebAR 互動學習 <span>｜</span> madnessxr.github.io/edujcps-webar</div>
+  <div class="credit">香港教育大學賽馬會小學 <span>｜</span> 海洋生物互動圖鑑</div>
   <dialog id="info" aria-labelledby="infoTitle">
     <button class="round dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button>
-    <h2 id="infoTitle">使用說明</h2>
+    <h2 id="infoTitle">海洋生物互動圖鑑使用說明</h2>
     <h3>探索圖鑑</h3>
     <p>點選海中的成體，由第一階段開始。向左滑動查看下一階段，向右回看。也可點選箭頭或時間線。按資訊欄的展開圖示閱讀觀察筆記，按相片圖示查看參考圖。</p>
     <h3>用鏡頭觀察</h3>

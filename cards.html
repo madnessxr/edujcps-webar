@@ -3,33 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>香港海洋生物成長週期｜AR 掃描卡</title>
+  <title>香港教育大學賽馬會小學｜海洋生物成長週期 AR 掃描卡</title>
   <style>
     *{box-sizing:border-box}
     body{font:16px/1.6 "PingFang TC","Microsoft JhengHei",sans-serif;margin:24px auto;padding:0 16px;color:#042c3c;max-width:820px}
     h1,h2,p{margin:0}
     h1{font-size:20px}
-    header img{width:144px}
+    header img{width:min(100%,195px)}
     header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     button,a{border:0;cursor:pointer;background:#07516a;color:white;font:inherit;padding:8px 15px;border-radius:28px;text-decoration:none;display:inline-block}
     main{margin:20px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
     section{padding:16px 0;border:1px dashed #788d95;border-radius:14px;break-inside:avoid}
     svg{width:88%;max-width:320px;display:block;margin:auto;shape-rendering:crispEdges}
     i{font:italic 16px Georgia}
+    small{display:block;color:#165e46;font-size:13px;letter-spacing:.08em;margin-top:5px}
     @media screen and (max-width:600px){main{grid-template-columns:1fr}}
     @page{size:A4 portrait;margin:12mm}
     @media print{
       body{margin:0;padding:0;font-size:11pt}
       nav{display:none}
       main{gap:4mm;margin:5mm 0}
-      svg{width:79mm}
-      section{padding:3mm 0}
+      svg{width:77mm}
+      section{padding:2mm 0}
+      small{font-size:9pt;margin-top:1mm}
       h2{font-size:15pt}
     }
   </style>
 </head>
 <body>
-  <header><img src="photos/school.png" alt="香港教育大學賽馬會小學"><h1>香港海洋生物成長週期｜AR 掃描卡</h1><nav><a href="index.html">圖鑑</a> <button onclick="window.print()">列印 / 儲存 PDF</button></nav></header>
+  <header><img src="photos/school.png?v=school2" alt="香港教育大學賽馬會小學"><h1>香港海洋生物成長週期｜AR 掃描卡</h1><nav><a href="index.html">圖鑑</a> <button onclick="window.print()">列印 / 儲存 PDF</button></nav></header>
   <p>在另一部裝置開啟圖鑑，按「實景 AR」。每次對準一張卡，讓完整黑框和四周白邊入鏡。</p>
   <main></main>
   <p>沿虛線剪開，保留白邊。掃描時請保持光線充足，避免反光。</p>
@@ -39,7 +41,7 @@
   <script>
     const dictionary = new AR.Dictionary('ARUCO_MIP_36h12');
     document.querySelector('main').innerHTML = species.map((s,id) =>
-      `<section>${dictionary.generateSVG(id)}<h2>0${id+1}　${s.name}</h2><i>${s.latin}</i></section>`).join('');
+      `<section>${dictionary.generateSVG(id)}<h2>0${id+1}　${s.name}</h2><i>${s.latin}</i><small>香港教育大學賽馬會小學</small></section>`).join('');
   </script>
 </body>
 </html>
